@@ -1,0 +1,59 @@
+name: Publish SupplyFlow v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.0.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-v1.0.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0df6dd1a704bc78dfae8f98f78b9a0f2c3764e5a
+          persist-credentials: false
+      - name: Rebuild and verify archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile
+          expected = {
+              'SupplyFlow/LICENSE': '1b2b8ea21f9ac3645506f0cb9dff6367d43261547584d2eaed22d4421ca3593d',
+              'SupplyFlow/SupplyFlow.mod': 'cf5151681d0f4f575a13ebaf1d43a3cf61ed428e7fcec40268228cc2c8bbb018',
+              'SupplyFlow/info.json': 'f8c27d5c4eb35c9b42cc656720e18ac8c32dc905259133c02786d215dedb508f',
+              'SupplyFlow/scripts/mods/SupplyFlow/SupplyFlow.lua': '480c7cc190f1bf29a68a8211fb93650d41956891bfb5eb485ed9ddccecd69f27',
+              'SupplyFlow/scripts/mods/SupplyFlow/SupplyFlow_data.lua': '55459ea853e83c6f4e7528ab795471cf15da80a1dabc20c1f8628ceca525efa3',
+              'SupplyFlow/scripts/mods/SupplyFlow/SupplyFlow_flow.lua': '11a6441f1292c1432607f34a90e2e0bec46b2a78564bebf9499c3ffa392b4154',
+              'SupplyFlow/scripts/mods/SupplyFlow/SupplyFlow_localization.lua': '3881c86e8cf32c102ea860dba554241595fb1f7cea303bfd62cac5d4837586f0',
+          }
+          actual = {p.as_posix() for p in Path('SupplyFlow').rglob('*') if p.is_file()}
+          assert actual == set(expected), 'Unexpected source files'
+          with zipfile.ZipFile('SupplyFlow_1.0.0.zip', 'w') as archive:
+              for path, digest in expected.items():
+                  data = Path(path).read_bytes()
+                  assert hashlib.sha256(data).hexdigest() == digest, path
+                  info = zipfile.ZipInfo(path, (2000,1,1,0,0,0))
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  info.external_attr = 2175008768
+                  archive.writestr(info, data, compresslevel=6)
+          digest = hashlib.sha256(Path('SupplyFlow_1.0.0.zip').read_bytes()).hexdigest()
+          assert digest == '4b746771dc5943bc9b5816f71269f427210b438c925987eff9190f44694f5a38', 'Archive differs from original; refusing publication'
+          Path('SHA256.txt').write_text(digest + '  SupplyFlow_1.0.0.zip\n', encoding='ascii')
+          PY
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v1.0.0 SupplyFlow_1.0.0.zip SHA256.txt --target 0df6dd1a704bc78dfae8f98f78b9a0f2c3764e5a --title "SupplyFlow 1.0.0 — First Public Release" --notes-file RELEASE_NOTES.md --latest

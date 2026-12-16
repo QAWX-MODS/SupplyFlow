@@ -38,4 +38,14 @@ QAWX MODS. Developed with generative AI assistance from ChatGPT and Codex, inclu
 
 ## License
 
-MIT — see LICENSE in the SupplyFlow folder.
+**Version 1.0.0** remains available under its [original MIT license](https://github.com/QAWX-MODS/SupplyFlow/blob/v1.0.0/LICENSE). The terms below apply to later versions.
+
+**Future versions** are free for personal, non-commercial use, including private modifications.
+
+- Get prior written permission from QAWX MODS before redistributing or republishing any part of the mod, sharing a modified version, or reusing its code in another project.
+- Selling the mod or otherwise exploiting it commercially is prohibited. This also applies to the code and modified versions.
+- Third-party dependencies retain their own licenses.
+
+For public repositories, [GitHub's terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) govern viewing and forking on GitHub.
+
+See the [full license](LICENSE) or the [copy included with the mod](SupplyFlow/LICENSE).
